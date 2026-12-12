@@ -1,0 +1,47 @@
+name: update-index
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packs/**'
+      - 'scripts/build_index.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-index
+  cancel-in-progress: false
+
+jobs:
+  index:
+    name: Пересобрать index.json
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build index
+        run: python scripts/build_index.py
+
+      - name: Commit index
+        run: |
+          if git diff --quiet -- index.json; then
+            echo "index.json не изменился"
+            exit 0
+          fi
+          git config user.name "CoolModpacker"
+          git config user.email "coolmodpacker@users.noreply.github.com"
+          git add index.json
+          git commit -m "Update pack index [skip ci]"
+          git push origin main

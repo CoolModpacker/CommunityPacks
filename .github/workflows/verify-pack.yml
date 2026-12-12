@@ -1,0 +1,42 @@
+name: verify-pack
+
+on:
+  pull_request_target:
+    branches:
+      - main
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - edited
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-pack-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Проверка подписи и структуры
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PACKKEYS_TOKEN: ${{ secrets.PACKKEYS_TOKEN }}
+      PACKKEYS_REPO: CoolModpacker/PackKeys
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+    steps:
+      - name: Checkout base branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate PR without executing its code
+        run: python scripts/validate_pr.py
