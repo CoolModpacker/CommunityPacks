@@ -154,10 +154,12 @@ def verify_signature(public_key_b64, canonical, signature_b64):
                                   + checked.stderr.decode("utf-8", "replace")[:200])
 
 
-def check_image(path, size, limit, label):
+def check_image(path, data, limit, label):
     if not path.lower().endswith(".png"):
         raise ValidationError(f"{label}: поддерживается только PNG ({path})")
-    if size > limit:
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValidationError(f"{label}: файл не является PNG ({path})")
+    if len(data) > limit:
         raise ValidationError(f"{label}: {path} больше {limit // (1024 * 1024)} МБ")
 
 
@@ -291,7 +293,7 @@ def validate_pack(repo, head_sha, pack_id, tree_files, changed):
     for image, limit, label in images:
         if image not in checked:
             raise ValidationError(f"Сборка {pack_id}: изображение {image} не защищено proof.json")
-        check_image(image, len(checked[image]), limit, label)
+        check_image(image, checked[image], limit, label)
 
     record = fetch_packkeys(pack_id)
     escrow_path = prefix + "escrow.bin"
